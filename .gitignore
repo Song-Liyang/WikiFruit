@@ -1,0 +1,22 @@
+# Default deny. Add only reviewed, reusable source files.
+/*
+!/.gitignore
+!/README.md
+!/SECURITY.md
+!/app/
+!/tests/
+!/example/
+!/docs/
+**/__pycache__/
+**/private/
+**/inbox/
+**/memory/
+**/wiki/
+**/.env*
+**/*.sqlite*
+**/*.db*
+**/*.log
+**/*.zip
+**/*.gz
+**/WikiFruit.html
+**/node_modules/
