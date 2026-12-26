@@ -21,14 +21,36 @@ def staging(private):
                 time.sleep(.05*(n+1))
 def read(p,default=None):
     return json.loads(p.read_text(encoding='utf-8-sig')) if p.exists() else default
+
+def _atomic_retry(path,action):
+    # A Windows reader can make replace report access denied (5) as well
+    # as sharing/lock violations (32/33). Never change permissions or delete
+    # the destination. Give a busy file at most 1.02 seconds of backoff.
+    for delay in (.02,.04,.08,.16,.32,.4,None):
+        try:return action()
+        except OSError as e:
+            if delay is None:raise
+            code=getattr(e,'winerror',None)
+            if code not in (32,33):
+                if (code!=5 or os.path.islink(path) or not os.path.isfile(path)
+                        or not os.access(path,os.W_OK)):raise
+            time.sleep(delay)
+
 def atomic(path, content):
     path.parent.mkdir(parents=True,exist_ok=True)
     if isinstance(content,str):content=content.encode('utf8')
-    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as f:
-        tmp=Path(f.name)
-        f.write(content);f.flush();os.fsync(f.fileno())
-    try:os.replace(tmp,path)
-    finally:tmp.unlink(missing_ok=True)
+    tmp=None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as f:
+            tmp=Path(f.name)
+            f.write(content);f.flush();os.fsync(f.fileno())
+        _atomic_retry(path,lambda:os.replace(tmp,path))
+    except BaseException as error:
+        if tmp is not None:
+            try:_atomic_retry(tmp,lambda:tmp.unlink(missing_ok=True))
+            except OSError:
+                error.add_note('写入失败后的临时文件未能清理。')
+        raise
 @contextlib.contextmanager
 def writer(folder):
     folder.mkdir(parents=True,exist_ok=True)
