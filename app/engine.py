@@ -109,10 +109,11 @@ def compile_memory(root,pool):
                           (not spec.get('pid') or p['pid']==spec['pid'])]
                     if len(rows)!=1:raise ValueError(f"{key} | {m['day']} {m['title']} | {spec['quote']} 命中 {len(rows)} 段")
                     rid=ref(mid(m['uid']),rows[0])
-                    matched.append(rid);citations+=1
+                    matched.append(rid)
                     pinned[digest(dump(spec))]=rid
                 if not matched:raise ValueError('缺引文 '+section['title'])
                 section['refs']=list(dict.fromkeys(matched))
+                citations+=len(section['refs'])
             topics.append(t)
     # Editorial additions live in their own immutable files. A late discovery is
     # inserted by evidence date, without overwriting a more recent summary.
@@ -290,7 +291,7 @@ def store(root,pool,sources,accept=False):
     if (removed or loss or invalid) and not accept:
         atomic(private/'review.json',dump({'missing':sorted(removed),'less':loss,'stale':invalid}))
         raise ValueError('旧来源消失、转写减少或引文已改。旧版仍可用，先查 private/review.json')
-    version=digest(dump([hashes,meta,sources,'wf-2']))[:16]
+    version=digest(dump([hashes,meta,sources,citations,'wf-3']))[:16]
     delta=dict(added=added,changed=changed,removed=sorted(removed))
     if not old:delta['added']=[]
     if (not added and not changed and not removed) and previous:

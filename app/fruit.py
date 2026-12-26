@@ -62,6 +62,8 @@ def verification(root=ROOT):
             for section in t['sections']:
                 if set(section['refs'])-ids:raise ValueError('专题引用丢失')
                 counter+=1
+        if sum(len(x['refs']) for t in s['topics'] for x in t['sections'])!=s['citations']:
+            raise ValueError('专题引文计数不同步，请重新同步')
         if E.events(root)!=s['tasks']:raise ValueError('事项更新后需同步')
         if (root/'NOW.md').read_text(encoding='utf8')!=E.brief(s):raise ValueError('交接页与索引不一致')
         if (root/'desk.html').exists():

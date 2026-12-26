@@ -27,6 +27,12 @@ class MemoryTests(unittest.TestCase):
     def tearDown(self):self.t.cleanup()
     def store(self):
         with E.writer(self.root/'private'):return E.store(self.root,self.pool,[['demo',len(self.pool)]])
+    def test_two_anchors_one_paragraph(self):
+        specs=[dict(uid='one',quote=q,kind='asr') for q in ('在讨论','cross')]
+        E.atomic(self.root/'memory/double.json',dump([dict(id='demo',title='主题',summary='讨论',
+            updated=self.pool['one']['day'],sections=[dict(title='依据',text='演示',refs=specs)])]))
+        self.assertEqual(self.store()['citations'],1)
+        self.assertEqual(verification(self.root)['citations'],1)
     def test_chinese_and_english(self):
         with E.current(self.root) as db:
             self.assertEqual(lookup(db,'纸舟夜读 书签')['matched'],1)
