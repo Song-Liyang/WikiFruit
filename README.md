@@ -1,14 +1,66 @@
 # WikiFruit
 
-WikiFruit is a local-first personal wiki with evidence links. Keep your sources on your computer, follow changes across meetings, and carry a short briefing into the next session.
+把资料整理成能查回原句的本地 Wiki。问一件事，可以沿着答案找到当时的讨论、后来的改动和仍需核对的细节。
 
-## Data boundaries
+[English guide](docs/en.md) · [跟着一条引文走](docs/guide.md) · [可选的听记接入](docs/minutes.md)
 
-- Keep personal notes, conversation exports, attachments, local settings and generated readers outside version control.
-- Use invented examples for tests, documentation and issues. A generated HTML reader can contain the full text of its sources.
-- Review every staged path and its contents before publishing. Removing a file from the working tree leaves its previous commits in repository history.
-- Connect external sources only with permission. WikiFruit does not require a paid inference service.
+![用虚构读书会资料生成的本机管理台](docs/reading-club.png)
 
-## 中文
+> 纸舟夜读定在哪儿？
+>
+> 纸舟读书会定在灯塔小屋，晚上七点至八点。场地已回信确认。河畔风廊六点关闭，无法办晚场。
 
-WikiFruit 是一个本地个人知识库。整理过的判断可以沿引文查回原始记录。使用虚构示例体验功能，个人资料、生成的阅读页和本机配置保留在本地。
+这段回答来自一套虚构的读书会记录。你可以打开筹备会第 41 秒的发言，再读几天后收到的场地回执。回执确认了时段，入口能否无台阶通行仍待核对。
+
+## 三步体验
+
+使用 **Python 3.12 或更高版本**，只依赖标准库。演示无需账号、联网或模型服务。
+
+**1. 在仓库根目录创建独立演示。**
+
+```sh
+python -X utf8 example/demo.py
+cd demo
+```
+
+脚本只复制运行所需的程序文件。已有 `demo/` 时会新建 `demo-2/`、`demo-3/` 等目录，请进入终端显示的新目录。每次运行保留之前的数据。
+
+**2. 提问，或直接双击 `WikiFruit.html` 离线阅读。**
+
+```sh
+python -X utf8 fruit.py ask "纸舟夜读定在哪儿？"
+python -X utf8 fruit.py topic venue
+python -X utf8 fruit.py verify
+```
+
+**3. 启动本机管理台。**
+
+```sh
+python -X utf8 console_app.py
+```
+
+浏览器会打开本机页面。管理台只监听回环地址。结束时可在终端按 `Ctrl+C`。离线阅读页无需管理台进程。
+
+## 试试这几个问题
+
+| 入口 | 可以核对的内容 |
+| --- | --- |
+| `ask "席位还有吗？"` | 草图画了 24 把椅子，实际开放 16 个报名名额，已有 3 人候补。 |
+| `ask "漂流篮的书什么时候还？"` | 输入别名“漂流篮”会找到“回声书篮”。绿签书下次活动归还。 |
+| `agenda` | 两项待核对事项保留为 `review`，没有设置到期时间。 |
+| `verify` | 检查索引、专题引文和生成的阅读页是否一致。 |
+
+表中命令均接在 `python -X utf8 fruit.py` 后。演示包含 3 场虚构会议、4 则手记、3 个专题、7 个词条和 14 条专题引文。
+
+## 数据与使用范围
+
+这是一个本地优先的参考实现。问答通过词条、别名和文本检索选择已有专题与来源段落。整理者负责判断证据能支持什么结论。默认关闭在线读取，演示只使用随代码提供的虚构情景。
+
+- `app/` 放程序与页面模板。演示运行不会在这里建立索引或写入笔记。
+- 在工作目录中，`inbox/` 保存手记，`memory/` 保存专题、词条和事项记录。阅读页与索引可重新生成。
+- 生成的 HTML 可以包含来源全文。请把阅读页、原始资料、索引和本机配置留在本地。报告问题时请用虚构数据复现。
+- 开始整理自己的资料前，先阅读[目录与数据说明](docs/guide.md#创建自己的工作目录)。
+
+## 验证
+
+在仓库根目录运行 `python -B -X utf8 -m unittest discover -s tests`。测试使用临时目录、虚构记录和模拟响应。管理台测试只访问本机回环地址。

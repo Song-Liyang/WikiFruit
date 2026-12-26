@@ -20,3 +20,10 @@
 **/*.gz
 **/WikiFruit.html
 **/node_modules/
+**/settings.json
+**/NOW.md
+**/TOPICS.md
+**/inputs/
+**/Archive.html
+**/WikiFruit-*.md
+**/demo*/
