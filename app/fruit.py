@@ -121,6 +121,10 @@ def parser():
     s=sub.add_parser('sync');s.add_argument('--accept-reviewed-source-changes',action='store_true')
     s=sub.add_parser('mark');s.add_argument('version');s.add_argument('--notified',nargs='*',default=[]);s.add_argument('--reviewed',nargs='*')
     s=sub.add_parser('topic');s.add_argument('id')
+    s=sub.add_parser('decisions',help='按对象、属性和范围回看指定日期的决定与证据')
+    s.add_argument('subject');s.add_argument('attribute');s.add_argument('scope')
+    s.add_argument('--as-of',default=since_today(),metavar='YYYY-MM-DD')
+    s.add_argument('--json',action='store_true')
     s=sub.add_parser('triage');s.add_argument('--limit',type=int,default=12)
     s=sub.add_parser('append');s.add_argument('id');s.add_argument('heading');s.add_argument('text')
     s.add_argument('--refs',nargs='+',required=True);s.add_argument('--version',required=True)
@@ -183,6 +187,10 @@ def run(a):
         result=agenda();result.pop('snapshot');return result
     if c=='mark':return mark(ROOT,a.version,a.notified,a.reviewed)
     with E.current() as db:
+        if c=='decisions':
+            import decisions
+            result=decisions.query(db,ROOT,a.subject,a.attribute,a.scope,a.as_of)
+            return result if a.json else decisions.render(result)
         s=E.state(db)
         if c=='status':
             return {k:s[k] for k in ['version','built','counts','sources','citations','last','warnings']}|dict(topics=len(s['topics']),terms=len(s['terms']),latest=s.get('latest',{}))

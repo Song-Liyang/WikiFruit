@@ -99,6 +99,34 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(self.command("ask", "席位还有吗？", "--json")["topics"][0]["id"], "places")
         self.assertEqual(self.command("ask", "漂流篮的书什么时候还？", "--json")["topics"][0]["id"], "loans")
 
+    def test_decisions_are_read_only_and_cite_the_original_evidence(self):
+        before = snapshot(self.demo)
+        args = ("decisions", "纸舟读书会", "场地", "晚场", "--json")
+        answer = self.command(*args)
+        self.assertEqual(answer["current"], "灯塔小屋")
+        idea, choice, receipt = answer["history"]
+        self.assertEqual(receipt["status"], "confirmed")
+        first = self.command(*args, "--as-of", idea["recorded"])
+        self.assertIsNone(first["current"])
+        self.assertEqual([r["state"] for r in first["history"]], ["proposed"])
+        second = self.command(*args, "--as-of", choice["recorded"])
+        self.assertEqual(second["current"], "灯塔小屋")
+        self.assertEqual(second["history"][-1]["status"], "decided")
+        evidence = self.command("show", choice["refs"][0], "--around", "0", "--json")
+        self.assertEqual(evidence["parts"][0]["time"], "00:00:41")
+        self.assertEqual(before, snapshot(self.demo))
+
+    def test_decisions_reject_missing_or_later_evidence(self):
+        copy = self.root / "invalid-evidence"
+        shutil.copytree(self.demo, copy)
+        path = copy / "memory" / "decisions" / "history.json"
+        idea, choice, _ = json.loads(path.read_text(encoding="utf-8"))
+        for refs, error in [(["missing.ref"], "没有这条来源"), (choice["refs"], "晚于记录日")]:
+            with self.subTest(refs=refs):
+                path.write_text(json.dumps([dict(idea, refs=refs)]), encoding="utf-8")
+                with self.assertRaisesRegex(AssertionError, error):
+                    invoke(copy, "fruit.py", "decisions", "纸舟读书会", "场地", "晚场")
+
     def test_review_has_no_deadlines(self):
         agenda = self.command("agenda")
         self.assertEqual({t["id"] for t in agenda["review"]}, {"entry", "cutoff"})

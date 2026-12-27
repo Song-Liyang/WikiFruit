@@ -34,6 +34,29 @@ python -X utf8 fruit.py search 漂流篮 --literal
 python -X utf8 fruit.py search 绿签书 --kind asr
 ```
 
+## 回看当天的决定
+
+在演示目录运行下面的命令。再复制生成演示时打印的带 `--as-of` 的命令，回到最早那次筹备会。
+
+```sh
+python -X utf8 fruit.py decisions 纸舟读书会 场地 晚场
+```
+
+筹备会当天只有“河畔风廊”的提议。四天后主持人选定“灯塔小屋”，再过五天收到预约回执。回执证明场地已确认，活动本身尚未举行。用 `show` 查看每条记录的引文。
+
+这个只读命令按对象、属性和范围精确匹配，默认查今天。`--as-of YYYY-MM-DD` 包含指定当天。加 `--json` 可查看 `history`、当前值 `current` 和冲突标记 `conflict`。
+
+整理者在 `memory/decisions/history.json` 的数组中逐条追加记录。查询直接读取该文件，并用当前索引核对命中记录的引文和来源日期。新增手记不会自动生成决定。
+
+| 字段 | 填写方式 |
+| --- | --- |
+| `id`、`subject`、`attribute`、`scope`、`value` | 唯一编号、对象、属性、范围和取值，均为非空文本。 |
+| `recorded`、`effective` | 记录日和生效日，均用 `YYYY-MM-DD`。补录的内容从记录日起可见，指定将来生效的变更到期才会替代原值。 |
+| `status` | `proposed` 提议、`decided` 已决定、`confirmed` 已确认、`completed` 已执行、`withdrawn` 已撤回。提议不会成为当前值。 |
+| `refs`、`supersedes` | 至少一个引文编号组成的数组，以及明确替代的旧记录编号数组。没有替代关系时填 `[]`。 |
+
+替代只限同一对象、属性和范围下的已有记录。提议只能替代提议，撤回须指定原记录。多个生效值并存时，查询保留全部证据，返回 `conflict=true` 和 `current=null`。有新证据后，可追加一条明确列出被替代编号的记录来解决冲突。
+
 ## 哪些事情还没定
 
 ```sh

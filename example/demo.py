@@ -19,7 +19,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
     "fruit.py", "javis.py", "engine.py", "sources.py", "ingest.py", "four_sources.py",
-    "retrieve.py", "packs.py", "stdio_mcp.py", "desk.html", "console_app.py",
+    "retrieve.py", "decisions.py", "packs.py", "stdio_mcp.py", "desk.html", "console_app.py",
     "console.html", "console.css", "console.js",
 )
 OPTIONAL = ("wf.ps1", "pull.py", "refresh.py")
@@ -194,12 +194,31 @@ def run(folder, *args):
     return json.loads(result.stdout)
 
 
-def review(folder, key, title, text, quote):
-    result = run(folder, "search", quote, "--literal", "--kind", "note", "--json")
+def reference(folder, kind, quote):
+    result = run(folder, "search", quote, "--literal", "--kind", kind, "--json")
     refs = [p["ref"] for hit in result["hits"] for p in hit["passages"] if quote in p["text"]]
     if len(refs) != 1:
-        raise ValueError("待核对事项需要唯一的原句。")
-    run(folder, "task", key, "review", "--title", title, "--note", text, "--refs", refs[0])
+        raise ValueError("演示引文需要唯一的原句。")
+    return refs[0]
+
+
+def review(folder, key, title, text, quote):
+    run(folder, "task", key, "review", "--title", title, "--note", text,
+        "--refs", reference(folder, "note", quote))
+
+
+def decisions(folder, today):
+    def entry(key, ago, status, value, kind, quote, *replaces):
+        day = (today - dt.timedelta(days=ago)).isoformat()
+        return dict(id=key, subject="纸舟读书会", attribute="场地", scope="晚场",
+                    recorded=day, effective=day, status=status, value=value,
+                    refs=[reference(folder, kind, quote)], supersedes=list(replaces))
+
+    save(folder / "memory" / "decisions" / "history.json", [
+        entry("idea", 9, "proposed", "河畔风廊", "asr", "提议在河畔风廊办"),
+        entry("choice", 5, "decided", "灯塔小屋", "asr", "纸舟读书会定在灯塔小屋", "idea"),
+        entry("receipt", 0, "confirmed", "灯塔小屋", "note", "预约回执已收到", "choice"),
+    ])
 
 
 def main():
@@ -209,6 +228,7 @@ def main():
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
     seed(folder, today)
     run(folder, "sync")
+    decisions(folder, today)
     review(folder, "entry", "核对灯塔小屋的无台阶入口",
            "预约回执已到，场地图还缺入口信息。", "场地图未标明无台阶入口")
     review(folder, "cutoff", "确认候补最晚回复时间",
@@ -220,6 +240,7 @@ def main():
     print(f"离线阅读页  {folder.name}/WikiFruit.html")
     print(f"cd {folder.name}")
     print('python -X utf8 fruit.py ask "纸舟夜读定在哪儿？"')
+    print('python -X utf8 fruit.py decisions 纸舟读书会 场地 晚场 --as-of', today - dt.timedelta(days=9))
     print("python -X utf8 console_app.py")
 
 
